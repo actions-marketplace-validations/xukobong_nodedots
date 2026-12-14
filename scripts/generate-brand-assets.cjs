@@ -96,7 +96,7 @@ const files = [
   ['social-card', 1200, 630, card(1200, 630, { lines: tagline, sub: subline })],
   ['social-card-light', 1200, 630, card(1200, 630, { theme: 'light', lines: tagline, sub: subline })],
   ['cli-card', 1200, 630, card(1200, 630, { lines: ['Check a change', 'before you push.'], sub: 'Pre-flight CLI for TypeScript and JavaScript.', left: 'nodedots.com/doc/pre-flight-cli', right: 'npx nodedots check --staged' })],
-  ['action-card', 1200, 630, card(1200, 630, { lines: ['Trace every', 'pull request.'], sub: 'Findings inline on the lines that changed.', left: 'nodedots.com/doc/github-action', right: 'uses: xukobong/nodedots@main' })],
+  ['action-card', 1200, 630, card(1200, 630, { lines: ['Trace every', 'pull request.'], sub: 'Findings inline on the lines that changed.', left: 'nodedots.com/doc/github-action', right: 'uses: xukobong/nodedots@v0' })],
   ['vision-card', 1200, 630, card(1200, 630, { lines: ['Code first.', 'More to connect.'], sub: 'What works today, and what comes next.', left: 'nodedots.com/vision', right: 'npx nodedots check' })],
   // GitHub: repository social preview (1280 × 640) and README banners.
   ['github-social-preview', 1280, 640, card(1280, 640, { lines: tagline, sub: subline, left: 'github.com/xukobong/nodedots', right: 'npx nodedots check' })],

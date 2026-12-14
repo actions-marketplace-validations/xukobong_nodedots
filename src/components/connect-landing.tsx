@@ -71,7 +71,7 @@ Advisory static analysis. Source stays local.`;
 
 const actionYaml = `- uses: actions/checkout@v6
   with: { fetch-depth: 0 }
-- uses: xukobong/nodedots@main
+- uses: xukobong/nodedots@v0
   with:
     fail-on: high`;
 

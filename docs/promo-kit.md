@@ -24,7 +24,7 @@ with it, with the evidence.
 
 | Fact | Value |
 | --- | --- |
-| Available now | Pre-flight CLI (`npx nodedots check`), GitHub Action (`xukobong/nodedots@main`) |
+| Available now | Pre-flight CLI (`npx nodedots check`), GitHub Action (`xukobong/nodedots@v0`) |
 | Price and license | Free, Apache 2.0 |
 | Languages | TypeScript and JavaScript |
 | Requirements | Node.js 22+ and Git; release checks on Linux, macOS, and Windows |
