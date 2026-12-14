@@ -24,13 +24,22 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - uses: xukobong/nodedots@main
+      - uses: xukobong/nodedots@v0
         with:
           fail-on: none
 ```
 
-Pin the action to a release tag or commit SHA rather than `main` once one
-is published.
+### Choosing a version
+
+| Reference | What you get |
+| --- | --- |
+| `xukobong/nodedots@v0` | The latest 0.x release. The tag moves with each release, so you get fixes without editing the workflow. |
+| `xukobong/nodedots@v0.3.1` | Exactly that release. It never changes. |
+| A full commit SHA | Exactly that commit, for workflows that pin every action by SHA. |
+
+Avoid `@main`: it runs whatever was merged last, before it has been
+released. The action is also listed on the
+[GitHub Marketplace](https://github.com/marketplace?type=actions&query=nodedots).
 
 ## What is compared
 

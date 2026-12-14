@@ -11,7 +11,7 @@ NodeDots traces a code change through the code, configuration, and tests it touc
 | Product | What it is | How to use it |
 | --- | --- | --- |
 | Pre-flight CLI | Local command-line check of staged files, the working tree, or two commits | `npx nodedots check --staged` |
-| GitHub Action | The same check on every pull request, with inline annotations and a job summary | `uses: xukobong/nodedots@main` |
+| GitHub Action | The same check on every pull request, with inline annotations and a job summary | `uses: xukobong/nodedots@v0` |
 
 - Price: free. License: Apache 2.0. Source: https://github.com/xukobong/nodedots
 - npm package: `nodedots`, version 0.3.1 (14 December 2026). The first public release was 0.2.0 on 10 December 2026.

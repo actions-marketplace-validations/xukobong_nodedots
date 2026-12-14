@@ -47,7 +47,7 @@ But `billing/lookup.ts` still looks up customers by the Firebase UID, `.env.exam
 | | What it does | Start |
 | --- | --- | --- |
 | **Pre-flight CLI** | Checks staged files, your working tree, or any two commits before you push. Text, JSON, Markdown, or GitHub-annotation output, with optional failure policies. | `npx nodedots check` · [guide](packages/cli/README.md) |
-| **GitHub Action** | Runs the same check on every pull request. Findings appear inline on the changed lines and as a job summary. | `uses: xukobong/nodedots@main` · [guide](docs/github-action.md) |
+| **GitHub Action** | Runs the same check on every pull request. Findings appear inline on the changed lines and as a job summary. | `uses: xukobong/nodedots@v0` · [guide](docs/github-action.md) |
 
 Both are free and open source. No account, no upload: the analysis runs where your code already is, and it never runs your code.
 
@@ -90,7 +90,7 @@ The [GitHub Action](docs/github-action.md) runs the same CLI in your workflow, a
 
 ```yaml
 - uses: actions/checkout@v6
-- uses: xukobong/nodedots@main
+- uses: xukobong/nodedots@v0
   with:
     fail-on: none
 ```
