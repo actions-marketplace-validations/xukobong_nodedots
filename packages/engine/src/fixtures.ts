@@ -173,6 +173,33 @@ export default function Page() {
   };
 }
 
+export function subpathImportBreakage(): AnalysisInput {
+  return toInput(
+    [
+      {
+        path: "src/lib/a.ts",
+        base: "export function a() {\n  return 1;\n}\n",
+        head: "export function b() {\n  return 1;\n}\n",
+      },
+    ],
+    [
+      {
+        path: "package.json",
+        content: '{\n  "imports": {\n    "#lib/*": "./src/lib/*"\n  }\n}\n',
+      },
+      {
+        path: "src/app/page.tsx",
+        content: `import { a } from "#lib/a";
+
+export default function Page() {
+  return a();
+}
+`,
+      },
+    ],
+  );
+}
+
 export function exportBarrel(): AnalysisInput {
   return toInput(
     [
@@ -390,6 +417,30 @@ export default function Page() {
 }
 `,
       },
+    ],
+  );
+}
+
+export function exportBarrelReexportOrigin(
+  forward = 'export { foo } from "./b";\n',
+  source = "export const foo = 10;\n",
+): AnalysisInput {
+  return toInput(
+    [
+      {
+        path: "lib/a.ts",
+        base: "export const one = 1;\nexport const foo = 2;\n",
+        head: "export const one = 1;\n",
+      },
+    ],
+    [
+      { path: "lib/b.ts", content: source },
+      { path: "lib/fwd.ts", content: forward },
+      {
+        path: "lib/outer/index.ts",
+        content: 'export * from "../a";\nexport * from "../fwd";\nexport * from "../b";\n',
+      },
+      { path: "app/page.tsx", content: 'import { foo } from "../lib/outer";\nexport default foo;\n' },
     ],
   );
 }

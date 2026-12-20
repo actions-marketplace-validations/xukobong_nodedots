@@ -35,6 +35,8 @@ export interface ExportDef {
    * forwards a binding whose body lives in another module.
    */
   kind: ExportKind;
+  /** Source module and original name for `export { name as alias } from "..."`. */
+  reexport?: { specifier: string; name: string };
   /**
    * Hash of the declaration printed without comments or original
    * formatting. Equal hashes on base and head mean the export did not
@@ -345,7 +347,7 @@ export function extractFile(path: string, content: string): ExtractedFile {
   const addExport = (
     name: string,
     node: ts.Node,
-    options: { isDefault?: boolean; kind?: ExportKind; body?: ts.Node } = {},
+    options: { isDefault?: boolean; kind?: ExportKind; body?: ts.Node; reexport?: ExportDef["reexport"] } = {},
   ) => {
     const body = options.body ?? node;
     exports.push({
@@ -353,6 +355,7 @@ export function extractFile(path: string, content: string): ExtractedFile {
       line: line(node),
       isDefault: options.isDefault ?? false,
       kind: options.kind ?? (isTypeDeclaration(body) ? "type" : "value"),
+      reexport: options.reexport,
       hash: declarationHash(body, locals),
     });
   };
@@ -414,6 +417,7 @@ export function extractFile(path: string, content: string): ExtractedFile {
           isDefault: exported === "default",
           kind,
           body: declaration ?? element,
+          reexport: specifier === null ? undefined : { specifier, name: local },
         });
         reExported.push(local);
       }
@@ -642,7 +646,7 @@ function routeFileMatchers(pageExtensions?: readonly string[]): {
   return {
     appFile: new RegExp(`(^|/)app/(?:(.+?)/)?(page|route|layout|loading|error)\\.(?:${extGroup})$`),
     appRouteFile: new RegExp(`(^|/)route\\.(?:${extGroup})$`),
-    pagesApiFile: new RegExp(`(^|/)pages/api/(.+)\\.(?:${extGroup})$`),
+    pagesApiFile: new RegExp(`(^|/)pages/api/(.+?)\\.(?:${extGroup})$`),
   };
 }
 
@@ -805,6 +809,11 @@ export function extractNextPageExtensions(path: string, content: string): NextPa
   const kind = scriptKindOf(path) ?? ts.ScriptKind.TS;
   const sourceFile = parseSource(path, content, kind);
 
+  // A config that can't name `pageExtensions` uses the Next.js defaults,
+  // however it is exported or wrapped (withSentryConfig, a phase function...).
+  const mention = pageExtensionsMention(sourceFile);
+  if (mention === "none") return { status: "default" };
+
   const reassigned = new Set<string>();
   const collectReassignments = (node: ts.Node) => {
     if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(node.left)) {
@@ -852,16 +861,51 @@ export function extractNextPageExtensions(path: string, content: string): NextPa
     };
   }
 
-  const target = resolveIdentifierExpr(exportExprs[0]!, bindings, new Set());
-  if (!target || !ts.isObjectLiteralExpression(target)) {
-    return {
-      status: "unreadable",
-      path,
-      reason: `Next config at ${path} uses a dynamic helper or non-object export; pageExtensions cannot be read statically.`,
-    };
+  // Plugin wrappers such as `withMDX(nextConfig)` take the config as their
+  // first argument; read through them to the object literal.
+  let target = resolveIdentifierExpr(exportExprs[0]!, bindings, new Set());
+  for (let depth = 0; target && ts.isCallExpression(target) && target.arguments.length > 0 && depth < 8; depth++) {
+    target = resolveIdentifierExpr(target.arguments[0]!, bindings, new Set());
   }
+  const unreadable: NextPageExtensionsResult = {
+    status: "unreadable",
+    path,
+    reason: `Next config at ${path} sets pageExtensions in a way that cannot be read statically.`,
+  };
+  if (!target || !ts.isObjectLiteralExpression(target)) return unreadable;
 
-  return extractPageExtensionsFromObject(target, bindings, path, new Set());
+  const result = extractPageExtensionsFromObject(target, bindings, path, new Set());
+  // The file names pageExtensions, but not in the config object: it is set
+  // somewhere we can't follow (a wrapper's options, a later mutation).
+  return result.status === "default" && mention === "named" ? unreadable : result;
+}
+
+/**
+ * `named`: the file spells `pageExtensions` (identifier or string).
+ * `maybe`: it could set it without spelling it (a computed key, a spread,
+ * a `config[key]` access), so the config must be read to rule it out.
+ * `none`: it cannot set it, so the Next.js defaults apply.
+ */
+function pageExtensionsMention(sourceFile: ts.SourceFile): "named" | "maybe" | "none" {
+  let mention: "named" | "maybe" | "none" = "none";
+  const isLiteralKey = (expr: ts.Expression) => ts.isStringLiteralLike(expr) || ts.isNumericLiteral(expr);
+  const visit = (node: ts.Node) => {
+    if (mention === "named") return;
+    if ((ts.isIdentifier(node) || ts.isStringLiteralLike(node)) && node.text === "pageExtensions") {
+      mention = "named";
+      return;
+    }
+    if (
+      ts.isSpreadAssignment(node) ||
+      (ts.isComputedPropertyName(node) && !isLiteralKey(node.expression)) ||
+      (ts.isElementAccessExpression(node) && !isLiteralKey(node.argumentExpression))
+    ) {
+      mention = "maybe";
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return mention;
 }
 
 export interface NextConfigMap {
