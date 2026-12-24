@@ -1,8 +1,10 @@
 import { analyze } from "@nodedots/engine";
 import { findings } from "@/workspace/model";
 import type { ImpactReport } from "@nodedots/engine/types";
+import { context } from "./context";
 import { snapshot } from "./git";
-import { CliError, help, parseOptions, type Options } from "./options";
+import { CliError, help, parseContextOptions, parseOptions, type Options } from "./options";
+import { renderAgent } from "./render-agent";
 import { renderGithub, renderMarkdown } from "./render";
 export const version = "0.3.1";
 export function exitCode(report: ImpactReport, options: Options) {
@@ -22,6 +24,10 @@ export async function run(args: string[], cwd: string, stdout: (text: string) =>
         return 0;
     }
     try {
+        if (args[0] === "context") {
+            stdout(await context(parseContextOptions(args, cwd), version));
+            return 0;
+        }
         const options = parseOptions(args, cwd), { input, metadata } = await snapshot(options), report = await analyze(input, { enrichment: false });
         if (metadata.selectedChanges > 0 && input.changes.length === 0)
             report.coverage.completeness = "unsupported";
@@ -35,6 +41,8 @@ export async function run(args: string[], cwd: string, stdout: (text: string) =>
             stdout(renderMarkdown(report, metadata, policy));
         else if (options.format === "github")
             stdout(renderGithub(report, metadata, policy));
+        else if (options.format === "agent")
+            stdout(renderAgent(report, metadata, policy));
         else {
             const lines = [`NodeDots Pre-flight · ${metadata.mode}`, `Base: ${metadata.base} · Head: ${metadata.head}`, `${metadata.selectedChanges} selected changes · ${report.coverage.analyzedFiles} files examined · ${report.coverage.completeness} coverage`, ""];
             if (!metadata.selectedChanges)

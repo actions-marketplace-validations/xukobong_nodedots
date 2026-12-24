@@ -40,6 +40,44 @@ nodedots check --help
 
 `--base` is a direct comparison, not an automatic merge-base selection. Both commits must already exist locally. Unborn repositories and unresolved index conflicts produce input errors. Working-tree mode uses index paths and local contents; a staged deletion stays deleted even if an untracked replacement exists unless untracked inclusion is requested. Staged and committed checks ignore dirty local file contents.
 
+## Coding agents
+
+In versions after 0.3.1, `--format agent` prints the same report for a coding agent to act on:
+
+```text
+FIX high EXPORT_BREAKAGE_001
+  getUser was removed but is still imported
+  at src/billing/lookup.ts:1 Head importer references getUser.
+  at src/lib/auth.ts:3 (before the change) Base export that no longer exists in head.
+  do: restore the export, or update the import at src/billing/lookup.ts:1
+
+STATUS 1 to fix, 0 to review; full coverage. Run again after editing.
+```
+
+- `FIX`: the evidence is conclusive and an edit resolves it.
+- `REVIEW`: needs judgment, such as a change to an auth file. It can stay after the work is done, so report it to a person instead of looping on it. A `REVIEW` still counts toward `--fail-on`.
+- `UNKNOWN` and `SKIPPED`: what the check could not establish. They carry no instruction, and an agent should not act on them.
+- `STATUS`: always the last line. `clean` means no findings in the checked scope, not that the change is safe.
+
+Before an edit, `nodedots context` shows what a file connects to:
+
+```text
+$ npx nodedots context lib/auth.ts
+lib/auth.ts
+  exports     getSession (line 1)
+  imported by 3 files
+    app/new.ts:1  getSession
+    app/page.tsx:1  getSession  (via lib/index.ts)
+    lib/index.ts:1  re-exports the whole module
+  tests       lib/auth.test.ts
+  env         SESSION_KEY (line 1, not in .env.example)
+  boundary    auth: review session and access checks after changing this file
+```
+
+It reads your working tree, including new files, and takes up to 20 JavaScript or TypeScript files. `unknown` lines name code that may use the file but could not be traced. Add `--format json` for scripts.
+
+To have an agent run both, add [this snippet](https://github.com/xukobong/nodedots/blob/main/integrations/agents-md.md) to your repository's `AGENTS.md` or `CLAUDE.md`. The check uses `--include-untracked` because agents often create files that Git does not track yet.
+
 ## Output and exit codes
 
 Terminal and JSON reports include evidence, severity, coverage, skipped files, and unknowns. `--format markdown` renders the same report for job summaries or pull request comments, and `--format github` prints GitHub Actions annotations; the [GitHub Action](../../docs/github-action.md) uses both. JSON schema version is 1; `cliVersion`, snapshot metadata, `advisory`, `exitCode`, and the engine `report` are included. Redirect stdout to retain a report; errors go to stderr.
