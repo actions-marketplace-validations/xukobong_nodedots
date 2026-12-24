@@ -209,7 +209,7 @@ export function ReportViewer({
             {workspace ? "← Back to workspace" : "← All example reports"}
           </a>
           <p className="product-label">
-            <StateDot state="action" /> NodeDots Code <span aria-hidden="true">/</span> Impact report
+            <StateDot state="action" /> NodeDots <span aria-hidden="true">/</span> Impact report
           </p>
           <h1 id="report-title">{title}</h1>
           <p className="report-change">{change}</p>
@@ -221,11 +221,11 @@ export function ReportViewer({
             </div>
             <div>
               <dt>Changed</dt>
-              <dd>{report.changed.length} files</dd>
+              <dd>{report.changed.length} {report.changed.length === 1 ? "file" : "files"}</dd>
             </div>
             <div>
               <dt>Affected</dt>
-              <dd>{report.affected.length} components</dd>
+              <dd>{report.affected.length} {report.affected.length === 1 ? "component" : "components"}</dd>
             </div>
             <div>
               <dt>Findings</dt>
